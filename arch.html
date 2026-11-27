@@ -394,10 +394,11 @@ const rd=id=>D.r[id]||(D.r[id]={d:{},c:[],x:[]});
 /* ===== WORK LIST (left of plan) ===== */
 const SUBW=[['wall','Wall Installation'],['uni','Unistruts Installation'],['df','Door Frame Installation'],['wp','Waterproofing + Flood Test'],['wtile','Wall Tiling'],['cf','Ceiling Framing / Grid'],['ct','Ceiling Tile / Panel'],['grl','Ceiling Steel Grillage'],['fo','Floor Finish'],['sk','Skirting'],['sw','Sanitary Ware'],['dl','Door Leaf + Hardware'],['wpt','Wall Finish – Painting (PP)'],['wev','Wall Finish – Eurobond (EVLF)'],['wre','Wall Finish – ERE'],['mep','MEP Works'],['cn','Cleaning'],['sn','Inspection / Punch List'],['oth','Other (custom tasks)']];
 /* merged works: same concept shown together (Progress view + report) */
-const GRP={wall:'wall',wtile:'wall',wpt:'wall',wev:'wall',wre:'wall',cf:'ceil',ct:'ceil',grl:'ceil'};
-const WORKS=[['wall','Wall Installation & Wall Finish'],['uni','Unistruts Installation'],['df','Door Frame Installation'],['wp','Waterproofing + Flood Test'],['ceil','Ceiling Works'],['fo','Floor Finish'],['sk','Skirting'],['sw','Sanitary Ware'],['dl','Door Leaf + Hardware'],['mep','MEP Works'],['cn','Cleaning'],['sn','Inspection / Punch List'],['oth','Other (custom tasks)']];
+const GRP={wtile:'wfin',wpt:'wfin',wev:'-',wre:'-',cf:'ceil',ct:'ceil',grl:'ceil'}; /* '-' = not a Progress-view work (EVLF / ERE end with the wall's own surface) */
+const WORKS=[['wall','Wall Installation'],['wfin','Wall Finish'],['uni','Unistruts Installation'],['df','Door Frame Installation'],['wp','Waterproofing + Flood Test'],['ceil','Ceiling Works'],['fo','Floor Finish'],['sk','Skirting'],['sw','Sanitary Ware'],['dl','Door Leaf + Hardware'],['mep','MEP Works'],['cn','Cleaning'],['sn','Inspection / Punch List'],['oth','Other (custom tasks)']];
 const SUBN={wall:'Wall installation',wtile:'Wall tiling',wpt:'Wall finish – PP',wev:'Wall finish – EVLF',wre:'Wall finish – ERE',cf:'Ceiling framing / grid',ct:'Ceiling tile / panel',grl:'Steel grillage',fo:'Floor finish'};
 let WSEL='overall';
+const NOPV=k=>k==='wev'||k==='wre'; /* EVLF / ERE: finish = wall own surface, not counted in Progress view */
 const wk0=k=>(k==='wall'||k.indexOf('wall_')===0)?'wall':k==='dfx'?'df':k==='dlx'?'dl':SUBW.some(w=>w[0]===k)?k:'oth';
 const wk=k=>{const w=wk0(k);return GRP[w]||w};
 const wname=w=>w==='overall'?'Overall':(WORKS.find(x=>x[0]===w)||[0,w])[1];
@@ -409,19 +410,20 @@ function wkhl(){const wr=document.getElementById('wrap');if(!wr)return;const o=d
 const NS='http://www.w3.org/2000/svg',sv=document.createElementNS(NS,'svg');sv.id='wkhl';sv.setAttribute('viewBox','0 0 583 1250');sv.setAttribute('preserveAspectRatio','none');
 R.forEach(q=>{if(!wtasks(q,WSEL).length)return;const g=geo(q),sh=shp(q),pt=sh?sh.pts:[[g[0],g[1]],[g[2],g[1]],[g[2],g[3]],[g[0],g[3]]],pg=document.createElementNS(NS,'polygon');pg.setAttribute('points',pt.map(v=>v[0].toFixed(2)+','+v[1].toFixed(2)).join(' '));sv.appendChild(pg)});wr.appendChild(sv)}
 document.addEventListener('click',e=>{const t=document.getElementById('wltip');if(t&&!(e.target.closest&&e.target.closest('#wi line,#wi polygon')))t.style.display='none'});
+document.getElementById('stage').addEventListener('click',e=>{if(WSEL==='overall'||document.body.classList.contains('edit'))return;const t=e.target;if(!t.closest||t.closest('.p,#wl,#side,#wltip,#wi line,#wi polygon,button,a,input,select,label'))return;wsel('overall')},true);
 function wsel(w){WSEL=w;document.body.classList.toggle('wkm',w!=='overall');render()}
 function wlst(){const el=document.getElementById('wl');if(!el)return;
 const f1=v=>(Math.round(v*10)/10).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1});
 const Z=()=>({t:0,f:0,qd:0,qt:0,nq:0}),A={},O=Z(),S_={};WORKS.forEach(w=>A[w[0]]=Z());Object.keys(SUBN).forEach(x=>S_[x]=Z());
-R.forEach(q=>{const id=q[0];tasks(q).forEach(([k])=>{const a=A[wk(k)],sb=S_[wk0(k)],tq=qtot(id,k),T=tq||100,s=qsum(id,k);[a,O].concat(sb?[sb]:[]).forEach(o=>{o.t++;if(s>0)o.f+=Math.min(1,s/T);if(tq>0){o.qt+=tq;o.qd+=Math.min(s,tq)}else o.nq++})})});
+R.forEach(q=>{const id=q[0];tasks(q).forEach(([k])=>{if(NOPV(k))return;const a=A[wk(k)],sb=S_[wk0(k)],tq=qtot(id,k),T=tq||100,s=qsum(id,k);[a,O,sb].filter(Boolean).forEach(o=>{o.t++;if(s>0)o.f+=Math.min(1,s/T);if(tq>0){o.qt+=tq;o.qd+=Math.min(s,tq)}else o.nq++})})});
 const val=(o,pct,un)=>(!pct&&o.qt>0)?f1(o.qd)+' / '+f1(o.qt)+(un||' m²')+(o.nq?'*':''):(o.t?Math.round(o.f/o.t*100)+' %':'–');
 const isG=w=>Object.values(GRP).includes(w);
 const sdesc=w=>{const ks=Object.keys(SUBN).filter(x=>GRP[x]===w&&S_[x].t);return ks.length?'<div class="wkd">'+ks.map(x=>'<div><span>'+SUBN[x]+'</span><b>'+val(S_[x],0,x==='wall'?' m':' m²')+'</b></div>').join('')+'</div>':''};
-const row=(w,nm,o,pct)=>'<div class="wkr'+(WSEL===w?' on':'')+'" data-w="'+w+'"><div class="wkn"><span>'+nm+'</span><b>'+val(o,pct||isG(w),' m²')+'</b></div><div class="wkb"><i style="width:'+(o.t?o.f/o.t*100:0).toFixed(1)+'%"></i></div>'+(isG(w)?sdesc(w):'')+'</div>';
-el.innerHTML='<div class="wkin"><h6>Progress view</h6>'+row('overall','📋 Overall (view only)',O,1)+'<h6>Work list – select to update</h6>'+WORKS.map(w=>row(w[0],w[1],A[w[0]])).join('')+'<div class="wkh">Merged works (Wall Installation & Wall Finish, Ceiling Works) show the average % of their tasks; the lines below them show what each work has done: done / total (m of wall for wall installation, m² for the others). Works without a quantity show %. * = tasks without a quantity are not included in the figure. Click a work: the plan shows its start–finish (dd/mm-dd/mm). Click a panel to tick progress for that work.</div></div>';
+const row=(w,nm,o,pct)=>'<div class="wkr'+(WSEL===w?' on':'')+'" data-w="'+w+'"><div class="wkn"><span>'+nm+'</span><b>'+val(o,pct||isG(w),w==='wall'?' m':' m²')+'</b></div><div class="wkb"><i style="width:'+(o.t?o.f/o.t*100:0).toFixed(1)+'%"></i></div>'+(isG(w)?sdesc(w):'')+'</div>';
+el.innerHTML='<div class="wkin"><h6>Progress view</h6>'+row('overall','📋 Overall (view only)',O,1)+'<h6>Work list – select to update</h6>'+WORKS.map(w=>row(w[0],w[1],A[w[0]])).join('')+'<div class="wkh">Merged works (Wall Finish = wall tiling + PP, Ceiling Works) show the average % of their tasks; the lines below them show what each work has done: done / total (m of wall for wall installation, m² for the others). EVLF / ERE finish ends with the finished surface of the wall itself, so it is not tracked here. Works without a quantity show %. * = tasks without a quantity are not included in the figure. Click a work: the plan shows its start–finish (dd/mm-dd/mm). Click a panel to tick progress for that work.</div></div>';
 el.querySelectorAll('.wkr').forEach(x=>x.onclick=()=>wsel(x.dataset.w))}
 const tasks=R_=>{const r=rd(R_[0]);return plan(R_).filter(t=>!r.x.includes(t[0])).concat(r.c.filter(c=>!r.x.includes(c[0])))};
-const prog=R_=>{const t=tasks(R_),r=rd(R_[0]);let d=0,f=0;t.forEach(x=>{const T=qtot(R_[0],x[0])||100,s=qsum(R_[0],x[0]);if(s>0){f+=Math.min(1,s/T);if(s>=T)d++}});return[d,t.length,f]};
+const prog=R_=>{const t=tasks(R_).filter(x=>!NOPV(x[0])),r=rd(R_[0]);let d=0,f=0;t.forEach(x=>{const T=qtot(R_[0],x[0])||100,s=qsum(R_[0],x[0]);if(s>0){f+=Math.min(1,s/T);if(s>=T)d++}});return[d,t.length,f]};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 
 if(!D.p)D.p={};
@@ -503,7 +505,7 @@ let rfT=0;window.addEventListener('resize',()=>{clearTimeout(rfT);rfT=setTimeout
 function open_(q){if(WSEL!=='overall'&&WSEL!=='oth'&&!wtasks(q,WSEL).length)return;cur=q;document.getElementById('mt').textContent=q[0].replace(/^1-/,'').replace(/-(M|2)$/,'')+'  '+q[1]+'  ·  '+(WSEL==='overall'?'Overall (view only)':wname(WSEL));tl();document.getElementById('ov').classList.add('open')}
 function cl(){document.getElementById('ov').classList.remove('open');cur=null}
 function hdr(){const[d,n,fr]=WSEL==='overall'?prog(cur):(x=>[x.d,x.t,x.fr])(wprog(cur,WSEL));document.getElementById('ms').textContent='Done '+d+' / '+n+' tasks ('+(n?Math.round(fr/n*100):0)+'%)  |  '+info(cur);document.getElementById('mb').style.width=(n?fr/n*100:0)+'%'}
-function tl(){const r=rd(cur[0]),t=tasks(cur),RO=WSEL==='overall',tv=RO?t:t.filter(x=>wk(x[0])===WSEL),L=document.getElementById('tl');L.innerHTML='';L.classList.toggle('ro',RO);{const ab=document.querySelector('#ov .add');if(ab)ab.style.display=WSEL==='oth'?'':'none'}hdr();
+function tl(){const r=rd(cur[0]),t=tasks(cur),RO=WSEL==='overall',tv=RO?t.filter(x=>!NOPV(x[0])):t.filter(x=>wk(x[0])===WSEL),L=document.getElementById('tl');L.innerHTML='';L.classList.toggle('ro',RO);{const ab=document.querySelector('#ov .add');if(ab)ab.style.display=WSEL==='oth'?'':'none'}hdr();
 const rp=rplan(cur,WSEL),ps=PS[cur[0]],td=today();
 document.getElementById('mp').innerHTML=(rp?'<b>Plan '+fd(rp[0])+' → '+fd(rp[1])+'</b> ('+wdn(rp[0],rp[1])+' working days, Mon–Sat)':'')+(ps?'<i>'+ps[1].replace(/[<>&]/g,'')+'</i>':'')+'<br><span class="lg"><i class="bs bx"></i>Excel</span><span class="lg"><i class="bs bd"></i>Calculated by sequence</span><span class="lg"><i class="bs be"></i>Estimate</span><span class="lg"><i class="bs bp"></i>Nearby room</span>'+(RO?'<div class="rob">👁 Overall = view only. To update progress, select the work on the left of the plan, then click this room.</div>':'');
 tv.forEach(([k,nm])=>{const v=r.d[k],e=document.createElement('div');e.className='t';
@@ -752,7 +754,7 @@ const vb=[x1-12,y1-12,x2-x1+24,y2-y1+24].join(' '),svg=i=>'<svg viewBox="'+vb+'"
 const outl=R.map(q=>'<polygon points="'+pts(polyOf(q))+'" fill="none" stroke="#7a8aa0" stroke-width=".5"/>').join('');
 const qual=t=>t.cum>0||(t.p&&t.p[0]<=b),tst=t=>t.f1>=1?'g':t.cum>0?'y':'r';
 let out='';
-WORKS.forEach(([w,nm])=>{const rooms=by[w];if(!rooms||w==='wall')return;const gp=Object.values(GRP).includes(w);let sv='',lab='';const G={g:[],y:[],r:[]};
+WORKS.forEach(([w,nm])=>{const rooms=by[w];if(!rooms||w==='wall'||w==='wfin')return;const gp=Object.values(GRP).includes(w);let sv='',lab='';const G={g:[],y:[],r:[]};
 R.forEach(q=>{const ts=rooms[q[0]];if(!ts||!ts.some(qual))return;
 const ar=!gp&&ts.every(t=>t.ar),act=ar?ts.reduce((s,t)=>s+Math.min(t.cum,t.tot),0):ts.reduce((s,t)=>s+Math.min(1,t.cum/t.tot),0)/ts.length*100,pln=ar?ts.reduce((s,t)=>s+t.tot*t.pf,0):ts.reduce((s,t)=>s+t.pf,0)/ts.length*100;
 const s=ts.every(t=>t.f1>=1)?'g':ts.some(t=>t.cum>0)?'y':'r',sh=shp(q),g=sh?sh.a:geo(q),cx=((g[0]+g[2])/2).toFixed(1),cy=(g[1]+g[3])/2;
