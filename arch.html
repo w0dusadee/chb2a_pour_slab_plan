@@ -502,9 +502,8 @@ LGK[g+'|'+kk]=a;o+='<div class="lr'+(HLK===g+'|'+kk?' on':'')+'" data-g="'+g+'" 
 el.innerHTML='<div class="cl">'+sec('c','● Floor Finish (m²) Done / Total')+'</div><div class="cw">'+sec('d','▬ Interior Wall Installation by wall type (m of wall) Done / Total')+'</div><div class="cl">'+sec('s','▲ Wall Finish (m²) Done / Total')+'</div><div class="cl">'+sec('t','■ Ceiling (m²) Done / Total')+'</div>'+'<div class="cl cr"><h6>📍 Remarks – Rooms <span style="font-weight:400;color:#5c6b7a">(click a room to highlight)</span></h6>'+R.slice().sort((x,y)=>x[0].replace(/^1-/,'').localeCompare(y[0].replace(/^1-/,''),undefined,{numeric:true})).map(q=>'<div class="rr'+(q[0]===HLID?' on':'')+'" data-id="'+q[0]+'" onclick="hlRoom(\''+q[0]+'\')"><b>'+q[0].replace(/^1-/,'')+'</b><span>'+q[1]+'</span></div>').join('')+'</div>'}
 const panelSym=q=>{const seen={},o=[];tasks(q).forEach(([k])=>{const y=syk(q[0],k);if(!y||y.sh==='d'||y.sh==='s')return;y.t.forEach(x=>{const z=y.sh+x;if(!seen[z]){seen[z]=1;o.push([y.sh,x,k])}})});
 const ord={c:0,s:1,t:2,d:3};o.sort((a,b)=>ord[a[0]]-ord[b[0]]);return o.length?'<div class="sy2">'+o.map(a=>{const ar=qtot(q[0],a[2]),tt=(a[0]==='c'?'Floor finish ':'Ceiling ')+a[1]+'\nRoom '+q[0].replace(/^1-/,'')+' '+q[1]+'\nArea '+(ar?(Math.round(ar*10)/10)+' m²':'n/a');return '<i class="'+(a[0]==='c'?'c':'')+'" style="background:'+(SY[a[1]]||'#888')+'" title="'+tt+'"></i>'}).join('')+'</div>':''};
-let ptT=0;
 function pTip(){let e=document.getElementById('ptip');if(!e){e=document.createElement('div');e.id='ptip';document.body.appendChild(e)}return e}
-function pTipHide(){clearTimeout(ptT);ptT=0;const e=document.getElementById('ptip');if(e)e.style.display='none';document.querySelectorAll('#wkhl polygon.hov').forEach(x=>x.classList.remove('hov'))}
+function pTipHide(){const e=document.getElementById('ptip');if(e)e.style.display='none';document.querySelectorAll('#wkhl polygon.hov').forEach(x=>x.classList.remove('hov'))}
 function pTipShow(ev,q){if(editing||WSEL==='overall')return;const e=pTip(),esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 let h='<div class="pt-h">'+esc(q[0].replace(/^1-/,'')+'  '+q[1])+'</div>';
 const ts=wtasks(q,WSEL);if(ts.length){h+='<div class="pt-r">'+ts.map(([k,nm])=>{const p0=pl(q[0],k);return'<div><span>'+esc(nm.split('·')[0].trim())+'</span><b>'+(p0?fd(p0[0])+' – '+fd(p0[1]):'–')+'</b></div>'}).join('')+'</div>'}
@@ -513,9 +512,8 @@ let x=ev.clientX+16,y=ev.clientY+16;if(x+e.offsetWidth>innerWidth-8)x=Math.max(8
 e.style.left=x+'px';e.style.top=y+'px'}
 document.getElementById('stage').addEventListener('scroll',pTipHide,{passive:true});
 function bind(p,q){let s=null;
-const arm=ev=>{if(editing||WSEL==='overall')return;const e=document.getElementById('ptip');if(e&&e.style.display==='block')return;const cx=ev.clientX,cy=ev.clientY;clearTimeout(ptT);ptT=setTimeout(()=>pTipShow({clientX:cx,clientY:cy},q),1000)};
-p.onmouseenter=ev=>{if(!editing&&WSEL!=='overall'&&!p.classList.contains('na')){const pg=document.querySelector('#wkhl polygon[data-id="'+q[0]+'"]');if(pg)pg.classList.add('hov')}arm(ev)};
-p.onmousemove=arm;
+p.onmouseenter=ev=>{if(!editing&&WSEL!=='overall'){if(!p.classList.contains('na')){const pg=document.querySelector('#wkhl polygon[data-id="'+q[0]+'"]');if(pg)pg.classList.add('hov')}pTipShow(ev,q)}};
+p.onmousemove=ev=>{if(WSEL!=='overall')pTipShow(ev,q)};
 p.onmouseleave=pTipHide;
 p.onpointerdown=e=>{if(!editing)return;e.preventDefault();p.setPointerCapture(e.pointerId);const g=geo(q).slice();s={x:e.clientX,y:e.clientY,g,rs:e.target.classList.contains('h')}};
 p.onpointermove=e=>{if(!s)return;const k=W/document.getElementById('wrap').getBoundingClientRect().width,dx=(e.clientX-s.x)*k,dy=(e.clientY-s.y)*k,g=s.g.slice();
