@@ -27,6 +27,9 @@ button:hover{background:rgba(245,224,122,.25)}button.on{background:#f5e07a;color
 .p b{font:700 1.5cqw 'IBM Plex Mono';color:var(--navy);background:rgba(255,255,255,.85);padding:.1cqw .5cqw;border-radius:.4cqw;border:1px solid #c0392b}
 .p s{font:600 1.05cqw 'IBM Plex Mono';text-decoration:none;color:var(--navy);margin-top:.2cqw;text-shadow:0 0 2px #fff,0 0 2px #fff}
 .p em{font:500 .9cqw 'Noto Sans Thai';font-style:normal;color:var(--navy);max-width:100%;margin-top:.2cqw;padding:.12cqw .5cqw;background:rgba(255,255,255,.92);border-radius:.4cqw;box-shadow:0 0 .5cqw .3cqw rgba(255,255,255,.92)}
+.p em.sm{font-size:.68cqw;line-height:1.05;padding:.06cqw .3cqw;margin-top:.12cqw}
+.p em.xs{font-size:.55cqw;line-height:1.05;padding:.05cqw .2cqw;margin-top:.1cqw}
+.p.sh{padding-bottom:.15cqw}.p.sh b{font-size:1.25cqw}.p.sh s{font-size:.9cqw;margin-top:.1cqw}
 body.noname .p em{display:none}
 .p .h{display:none;position:absolute;right:0;bottom:0;width:14px;height:14px;background:#c0392b;cursor:nwse-resize}
 body.edit .p{cursor:move}body.edit .p .h{display:block}body.edit #ol polygon,body.edit #ol rect{stroke:#c0392b;stroke-dasharray:5 3}
@@ -421,7 +424,7 @@ const val=(o,pct,un)=>(!pct&&o.qt>0)?f1(o.qd)+' / '+f1(o.qt)+(un||' m²')+(o.nq?
 const isG=w=>Object.values(GRP).includes(w);
 const sdesc=w=>{const ks=Object.keys(SUBN).filter(x=>GRP[x]===w&&S_[x].t);return ks.length?'<div class="wkd">'+ks.map(x=>'<div><span>'+SUBN[x]+'</span><b>'+val(S_[x],0,x==='wall'?' m':' m²')+'</b></div>').join('')+'</div>':''};
 const row=(w,nm,o,pct)=>'<div class="wkr'+(WSEL===w?' on':'')+'" data-w="'+w+'"><div class="wkn"><span>'+nm+'</span><b>'+val(o,pct||isG(w),w==='wall'?' m':' m²')+'</b></div><div class="wkb"><i style="width:'+(o.t?o.f/o.t*100:0).toFixed(1)+'%"></i></div>'+(isG(w)?sdesc(w):'')+'</div>';
-el.innerHTML='<div class="wkin"><h6>Progress view</h6>'+row('overall','📋 Overall (view only)',O,1)+'<h6>Work list – select to update</h6>'+WORKS.map(w=>row(w[0],w[1],A[w[0]])).join('')+'<div class="wkh">Merged works (Wall Finish = wall tiling + PP, Ceiling Works) show the average % of their tasks; the lines below them show what each work has done: done / total (m of wall for wall installation, m² for the others). EVLF / ERE finish ends with the finished surface of the wall itself, so it is not tracked here. Works without a quantity show %. * = tasks without a quantity are not included in the figure. Click a work: the plan shows its start–finish (dd/mm-dd/mm). Click a panel to tick progress for that work.</div></div>';
+el.innerHTML='<div class="wkin"><h6>Progress view</h6>'+row('overall','📋 Overall (view only)',O,1)+'<h6>Work list – select to update</h6>'+WORKS.map(w=>row(w[0],w[1],A[w[0]])).join('')+'</div>';
 el.querySelectorAll('.wkr').forEach(x=>x.onclick=()=>wsel(x.dataset.w))}
 const tasks=R_=>{const r=rd(R_[0]);return plan(R_).filter(t=>!r.x.includes(t[0])).concat(r.c.filter(c=>!r.x.includes(c[0])))};
 const prog=R_=>{const t=tasks(R_).filter(x=>!NOPV(x[0])),r=rd(R_[0]);let d=0,f=0;t.forEach(x=>{const T=qtot(R_[0],x[0])||100,s=qsum(R_[0],x[0]);if(s>0){f+=Math.min(1,s/T);if(s>=T)d++}});return[d,t.length,f]};
@@ -449,8 +452,9 @@ function render(){const L=document.getElementById('layer');L.innerHTML='';let a=
 R.forEach(q=>{const g=geo(q),po=prog(q),wv=WSEL==='overall'?null:wprog(q,WSEL),[d,t,fr]=wv?[wv.d,wv.t,wv.fr]:po,s=shp(q),A=s?s.a:g;a+=po[0];b+=po[1];fa+=po[2];const p=document.createElement('div');
 p.className='p '+(d==t&&t?'full':fr>0?'part':'')+(wv&&!wv.t?' na':'');p.dataset.id=q[0];
 Object.assign(p.style,{left:g[0]/W*100+'%',top:g[1]/H*100+'%',width:(g[2]-g[0])/W*100+'%',height:(g[3]-g[1])/H*100+'%'});
-const big=(A[2]-A[0])>55&&(A[3]-A[1])>30;
-p.innerHTML='<b>'+q[0].replace(/^1-/,'').replace(/-(M|2)$/,'')+'</b><s>'+(wv?(wv.t?wrange(q,WSEL):''):d+'/'+t)+'</s>'+(big?'<em>'+q[1]+'</em>':'')+panelSym(q)+'<i class="h"></i>';
+const aw=A[2]-A[0],ah=A[3]-A[1],big=(aw>=30&&ah>=32)||(aw>=50&&ah>=24)||(aw>=20&&ah>=44),emCls=aw<25?'xs':(aw<55||ah<32)?'sm':'';
+if(big&&ah<30)p.classList.add('sh');
+p.innerHTML='<b>'+q[0].replace(/^1-/,'').replace(/-(M|2)$/,'')+'</b><s>'+(wv?(wv.t?wrange(q,WSEL):''):d+'/'+t)+'</s>'+(big?'<em'+(emCls?' class="'+emCls+'"':'')+'>'+q[1]+'</em>':'')+panelSym(q)+'<i class="h"></i>';
 if(s){const w=g[2]-g[0],hh=g[3]-g[1];
 p.style.clipPath='polygon('+s.pts.map(v=>((v[0]-g[0])/w*100).toFixed(3)+'% '+((v[1]-g[1])/hh*100).toFixed(3)+'%').join(',')+')';
 p.style.padding=[A[1]-g[1],g[2]-A[2],g[3]-A[3],A[0]-g[0]].map((v,i)=>(v/W*100+(i===2?1.1:0)).toFixed(3)+'cqw').join(' ');
@@ -488,7 +492,7 @@ const OR={c:['SC','PT-1','CPT-1','CPT-2','VI-1','EPX-1'],s:['PP','EVLF','ERE','W
 const f1=v=>(Math.round(v*10)/10).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1});
 const sec=(g,h)=>{const ks=OR[g].concat(Object.keys(A[g]).filter(x=>!OR[g].includes(x)).sort(g==='d'?tsort:undefined)).filter(x=>A[g][x]);if(!ks.length)return'';let o='<h6>'+h+'</h6>'+(g==='d'?'<div class="mc">':'');ks.forEach(kk=>{const a=A[g][kk];
 LGK[g+'|'+kk]=a;o+='<div class="lr'+(HLK===g+'|'+kk?' on':'')+'" data-g="'+g+'" data-k="'+kk+'" title="Click to highlight on plan" onclick="hlKey(this)"><span class="y2">'+SYH(a.sh,a.t)+'</span><span>'+kk+'</span><b>'+f1(a.dn)+' / '+f1(a.tot)+(g==='d'?' m':' m²')+(a.nq?'*':'')+'</b></div>'});return o+(g==='d'?'</div>':'')};
-el.innerHTML='<div class="cl">'+sec('c','● Floor Finish (m²) Done / Total')+'</div><div class="cw">'+sec('d','▬ Interior Wall Installation by wall type (m of wall) Done / Total')+'</div><div class="cl">'+sec('s','▲ Wall Finish (m²) Done / Total')+'</div><div class="cl">'+sec('t','■ Ceiling (m²) Done / Total')+'</div>'+'<div class="cl cr"><h6>📍 Remarks – Rooms <span style="font-weight:400;color:#5c6b7a">(click a room to highlight)</span></h6>'+R.slice().sort((x,y)=>x[0].replace(/^1-/,'').localeCompare(y[0].replace(/^1-/,''),undefined,{numeric:true})).map(q=>'<div class="rr'+(q[0]===HLID?' on':'')+'" data-id="'+q[0]+'" onclick="hlRoom(\''+q[0]+'\')"><b>'+q[0].replace(/^1-/,'')+'</b><span>'+q[1]+'</span></div>').join('')+'</div>'+'<div class="nt">* Excludes tasks without a quantity (entered as %) · Ceiling area = room floor area, counted from Ceiling tile / panel and Steel grillage tasks (Ceiling framing not included) · Interior wall = Wall installation measured in metres of wall length (height not used), excluding exterior grid lines 1 / E / A; each shared wall counted once; TBC = wall type not identified yet</div>'}
+el.innerHTML='<div class="cl">'+sec('c','● Floor Finish (m²) Done / Total')+'</div><div class="cw">'+sec('d','▬ Interior Wall Installation by wall type (m of wall) Done / Total')+'</div><div class="cl">'+sec('s','▲ Wall Finish (m²) Done / Total')+'</div><div class="cl">'+sec('t','■ Ceiling (m²) Done / Total')+'</div>'+'<div class="cl cr"><h6>📍 Remarks – Rooms <span style="font-weight:400;color:#5c6b7a">(click a room to highlight)</span></h6>'+R.slice().sort((x,y)=>x[0].replace(/^1-/,'').localeCompare(y[0].replace(/^1-/,''),undefined,{numeric:true})).map(q=>'<div class="rr'+(q[0]===HLID?' on':'')+'" data-id="'+q[0]+'" onclick="hlRoom(\''+q[0]+'\')"><b>'+q[0].replace(/^1-/,'')+'</b><span>'+q[1]+'</span></div>').join('')+'</div>'}
 const panelSym=q=>{const seen={},o=[];tasks(q).forEach(([k])=>{const y=syk(q[0],k);if(!y||y.sh==='d'||y.sh==='s')return;y.t.forEach(x=>{const z=y.sh+x;if(!seen[z]){seen[z]=1;o.push([y.sh,x,k])}})});
 const ord={c:0,s:1,t:2,d:3};o.sort((a,b)=>ord[a[0]]-ord[b[0]]);return o.length?'<div class="sy2">'+o.map(a=>{const ar=qtot(q[0],a[2]),tt=(a[0]==='c'?'Floor finish ':'Ceiling ')+a[1]+'\nRoom '+q[0].replace(/^1-/,'')+' '+q[1]+'\nArea '+(ar?(Math.round(ar*10)/10)+' m²':'n/a');return '<i class="'+(a[0]==='c'?'c':'')+'" style="background:'+(SY[a[1]]||'#888')+'" title="'+tt+'"></i>'}).join('')+'</div>':''};
 function bind(p,q){let s=null;
