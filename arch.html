@@ -366,7 +366,7 @@ if(dx.length)L.push(['dlx','Door leaf + hardware – EXTERIOR ('+J(dx)+') · com
 if(d.pp)L.push(['wpt','Wall finish – painting PP (painted plasterboard)']);
 if(d.ev)L.push(['wev','Wall finish – Eurobond EVLF (RAL 9010) touch-up / protection']);
 if(d.er)L.push(['wre','Wall finish – ERE (outside face of Eurobond Rockspan Extra composite panel)']);
-if(d.m&&d.m.length)L.push(['mep','MEP works – '+J(d.m)+' (first MEP start → MEP handover)']);
+if(d.m&&d.m.length)L.push(['mep','MEP works – '+J([...new Set(d.m)])+' (first MEP start → MEP handover)']);
 L.push(['cn','Cleaning']);L.push(['sn','Inspection / Punch list']);return L}
 const info=q=>{const d=RD[q[0]];if(!d)return'';return 'Floor '+d.f+' · Skirting '+d.s+' · Ceiling '+d.c+(d.c!=='EXPOSED'?'':'')+(Object.keys(QWT[q[0]]||{}).length?' · Walls '+Object.keys(QWT[q[0]]).sort(tsort).join(' / '):'')+(d.wf.length?' · '+J(d.wf):'')+(d.pp?' · PP':'')}
 let D={ts:0,r:{},l:{}},EMB=null;
@@ -508,9 +508,8 @@ function pTip(){let e=document.getElementById('ptip');if(!e){e=document.createEl
 function pTipHide(){const e=document.getElementById('ptip');if(e)e.style.display='none';document.querySelectorAll('#wkhl polygon.hov').forEach(x=>x.classList.remove('hov'))}
 function pTipShow(ev,q){if(editing||WSEL==='overall')return;const e=pTip(),esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 let h='<div class="pt-h">'+esc(q[0].replace(/^1-/,'')+'  '+q[1])+'</div>';
-const ts=wtasks(q,WSEL);
-if(ts.length===1){const p0=pl(q[0],ts[0][0]);h+='<div class="pt-d">'+(p0?fd(p0[0])+' – '+fd(p0[1]):'–')+'</div>'}
-else if(ts.length>1){h+='<div class="pt-r">'+ts.map(([k,nm])=>{const p0=pl(q[0],k);return'<div><span>'+esc(nm.split('·')[0].trim())+'</span><b>'+(p0?fd(p0[0])+' – '+fd(p0[1]):'–')+'</b></div>'}).join('')+'</div>'}
+const ts=wtasks(q,WSEL),tnm=(k,nm)=>{const b=nm.split('·')[0].trim(),o_=ovr(q[0],k);return(o_&&o_.t&&o_.t.length)?(k.indexOf('wall_')===0?'Wall installation – '+o_.t.join(' + '):b+' [type: '+o_.t.join(' + ')+']'):b};
+if(ts.length){h+='<div class="pt-r">'+ts.map(([k,nm])=>{const p0=pl(q[0],k);return'<div><span>'+esc(tnm(k,nm))+'</span><b>'+(p0?fd(p0[0])+' – '+fd(p0[1]):'–')+'</b></div>'}).join('')+'</div>'}
 e.innerHTML=h;e.style.display='block';
 let x=ev.clientX+16,y=ev.clientY+16;if(x+e.offsetWidth>innerWidth-8)x=Math.max(8,ev.clientX-e.offsetWidth-14);if(y+e.offsetHeight>innerHeight-8)y=Math.max(8,ev.clientY-e.offsetHeight-14);
 e.style.left=x+'px';e.style.top=y+'px'}
