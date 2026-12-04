@@ -116,13 +116,12 @@
   /* Mode-specific controls: the page runs either ONLINE (Firebase sync) or
      OFFLINE (data embedded in the file itself). <html class="offline"> is
      set at load when the file carries embedded data. */
-  /* Visit counter -- pinned to the header's top-right corner */
+  /* Visit counter -- pinned to the top tab bar's right corner across all tabs */
   .view-counter{
-    position:absolute; top:8px; right:14px; z-index:101;
     display:inline-flex; align-items:center; gap:6px;
     font-size:11px; color:#c7d3e2; white-space:nowrap;
-    background:rgba(0,0,0,.22); border:1px solid rgba(255,255,255,.18);
-    border-radius:12px; padding:3px 10px;
+    background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.18);
+    border-radius:12px; padding:3px 10px; flex:0 0 auto;
   }
   .view-counter b{ color:#f5e07a; font-size:12px; font-variant-numeric:tabular-nums; }
   .view-counter .vc-ico{ font-size:12px; opacity:.85; }
@@ -833,10 +832,9 @@
      pixel sizes on a 360-430px wide phone. */
   @media (max-width:640px){
     header{ padding:8px 10px 8px; }
-    .view-counter{ top:6px; right:8px; font-size:clamp(8.5px,2.4vw,11px); padding:2px 8px; gap:4px; }
+    .view-counter{ font-size:clamp(8.5px,2.4vw,11px); padding:2px 8px; gap:4px; }
     .view-counter b{ font-size:clamp(9px,2.7vw,12px); }
     .view-counter .vc-ico{ font-size:clamp(9px,2.6vw,12px); }
-    header .eyebrow{ padding-right:clamp(80px,23vw,100px); margin-bottom:8px; }
     .eyebrow{ font-size:clamp(7.5px,2.2vw,10px); letter-spacing:.08em; margin-bottom:2px; }
     h1{ font-size:clamp(11px,3.4vw,16px); line-height:1.25; }
     .toolbar{ gap:6px 10px; margin-top:6px; }
@@ -922,12 +920,15 @@
   body.tab-pol{height:100vh;overflow:hidden}
   body.tab-pol header, body.tab-pol .stage, body.tab-pol .symbols-bar, body.tab-pol .print-foot, body.tab-pol .zoom-controls{display:none !important}
   body.tab-pol .pol-host{display:flex}
-  .apptabs .at-ext{display:none;margin-left:auto;align-self:center;margin-bottom:5px;font:600 11.5px 'IBM Plex Mono',monospace;color:#8ea9db;text-decoration:none;white-space:nowrap}
+  .apptabs .at-right{margin-left:auto;display:flex;align-items:center;gap:10px;align-self:center;margin-bottom:4px}
+  .apptabs .at-ext{display:none;font:600 11.5px 'IBM Plex Mono',monospace;color:#8ea9db;text-decoration:none;white-space:nowrap}
   .apptabs .at-ext:hover{color:#f5e07a}
   body.tab-pol .apptabs .at-ext{display:inline}
   html.offline .apptabs, html.offline .arch-host, html.offline .pol-host{display:none !important}
-  @media (max-width:600px){ .apptabs .lw, .apptabs .at-ext{display:none !important} .apptabs .at-brand{display:none} .apptabs{padding:5px 8px 0} .apptabs .at-tab{padding:7px 11px;font-size:12px} }
-  @media (max-width:420px){ .apptabs{gap:2px;padding:5px 6px 0} .apptabs .at-tab{padding:7px 7px;font-size:11.5px} }
+  @media (max-width:960px){ body.tab-pol .apptabs .at-brand{display:none} }
+  @media (max-width:820px){ .apptabs .at-ext{display:none !important} }
+  @media (max-width:600px){ .apptabs .lw{display:none !important} .apptabs .at-brand{display:none} .apptabs{padding:5px 8px 0} .apptabs .at-tab{padding:6px 9px;font-size:11.5px} .apptabs .at-ico{width:18px;height:18px;vertical-align:-5px;margin-right:4px} .apptabs .at-right{margin-bottom:3px;gap:6px} }
+  @media (max-width:420px){ .apptabs{gap:2px;padding:5px 6px 0} .apptabs .at-tab{padding:6px 6px;font-size:10.5px} .apptabs .at-ico{width:14px;height:14px;vertical-align:-3px;margin-right:3px} .view-counter{padding:2px 6px;gap:3px;font-size:9.5px} }
   @media print{ .apptabs, .arch-host, .pol-host{display:none !important} }
 </style>
 </head>
@@ -937,14 +938,15 @@
   <button class="at-tab on" id="tabPour" type="button" role="tab" aria-selected="true" data-tab="pour"><i class="at-ico ic-pour"></i>Floor pour</button>
   <button class="at-tab" id="tabArch" type="button" role="tab" aria-selected="false" data-tab="arch"><i class="at-ico ic-arch"></i>Architectural<span class="lw"> works</span></button>
   <button class="at-tab" id="tabPol" type="button" role="tab" aria-selected="false" data-tab="pol"><i class="at-ico ic-pol"></i><span class="lw">Floor </span>polishing</button>
-  <a class="at-ext" id="polExt" href="https://wichittra-14.github.io/Floor-Polishing/" target="_blank" rel="noopener" title="Open the Floor Polishing site in its own window">Open polishing site in new window ↗</a>
+  <div class="at-right">
+    <a class="at-ext" id="polExt" href="https://wichittra-14.github.io/Floor-Polishing/" target="_blank" rel="noopener" title="Open the Floor Polishing site in its own window">Open polishing site in new window ↗</a>
+    <div class="view-counter only-online" id="viewCounter" title="Total number of visits to this page">
+      <span class="vc-ico">👁</span><span>Views</span><b id="viewCount">1</b>
+    </div>
+  </div>
 </nav>
 
 <header>
-  <div class="view-counter only-online" id="viewCounter" title="Total number of visits to this page">
-    <span class="vc-ico">👁</span><span>Views</span><b id="viewCount">1</b>
-  </div>
-  <p class="eyebrow">CHB2A · DOLPHIN · SHOP DRAWING S-DCH-2200A-2.0</p>
   <h1>Concrete Pour Schedule — Ground Floor General Arrangement (FSA–DCH)</h1>
   <div class="toolbar">
     <div class="tb-left">
