@@ -865,11 +865,11 @@
     .cal-grid{ font-size:clamp(9px,2.6vw,10.5px); }
     .stage{ padding:6px; }
 
-    .zoom-controls{ right:8px; bottom:8px; gap:4px; padding:4px; border-radius:7px; }
-    .zoom-controls .zoom-icon{ font-size:11px; }
-    .zoom-controls button{ width:26px; height:26px; font-size:13px; }
-    .zoom-controls .zoom-fit{ font-size:10px; }
-    .zoom-controls .zoom-pct{ font-size:9px; min-width:28px; }
+    .zoom-controls{ right:8px; bottom:calc(10px + env(safe-area-inset-bottom, 0px)); gap:5px; padding:5px; border-radius:9px; }
+    .zoom-controls .zoom-icon{ font-size:12px; }
+    .zoom-controls button{ width:34px; height:34px; font-size:15px; touch-action:manipulation; }
+    .zoom-controls .zoom-fit{ font-size:11px; }
+    .zoom-controls .zoom-pct{ font-size:10px; min-width:30px; }
 
     .overlay{ padding:10px; }
     .modal{ max-height:92vh; }
@@ -888,7 +888,7 @@
     .step .idx{ width:17px; height:17px; font-size:clamp(9px,2.6vw,11px); }
     .step .label{ font-size:clamp(10.5px,3vw,13px); }
     .step .date{ font-size:clamp(9.5px,2.7vw,12px); }
-    .step input[type=checkbox]{ width:14px; height:14px; }
+    .step input[type=checkbox]{ width:20px; height:20px; }
     .modal-foot{ padding:0 14px 12px; font-size:clamp(8.5px,2.4vw,11px); }
     .pw-body{ padding:2px 14px 16px; }
     .pw-body p.hint{ font-size:clamp(9.5px,2.8vw,12px); }
@@ -925,10 +925,11 @@
   .apptabs .at-ext:hover{color:#f5e07a}
   body.tab-pol .apptabs .at-ext{display:inline}
   html.offline .apptabs, html.offline .arch-host, html.offline .pol-host{display:none !important}
+  @supports (height:100dvh){ html,body,body.tab-arch,body.tab-pol{height:100dvh} body{min-height:100dvh} }
   @media (max-width:960px){ body.tab-pol .apptabs .at-brand{display:none} }
   @media (max-width:820px){ .apptabs .at-ext{display:none !important} }
-  @media (max-width:600px){ .apptabs .lw{display:none !important} .apptabs .at-brand{display:none} .apptabs{padding:5px 8px 0} .apptabs .at-tab{padding:6px 9px;font-size:11.5px} .apptabs .at-ico{width:18px;height:18px;vertical-align:-5px;margin-right:4px} .apptabs .at-right{margin-bottom:3px;gap:6px} }
-  @media (max-width:420px){ .apptabs{gap:2px;padding:5px 6px 0} .apptabs .at-tab{padding:6px 6px;font-size:10.5px} .apptabs .at-ico{width:14px;height:14px;vertical-align:-3px;margin-right:3px} .view-counter{padding:2px 6px;gap:3px;font-size:9.5px} }
+  @media (max-width:600px){ .apptabs .lw{display:none !important} .apptabs .at-brand{display:none} .apptabs{padding:5px 8px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none} .apptabs::-webkit-scrollbar{display:none} .apptabs .at-tab{padding:7px 10px;font-size:11.5px;touch-action:manipulation;flex:0 0 auto} .apptabs .at-ico{width:18px;height:18px;vertical-align:-5px;margin-right:4px} .apptabs .at-right{margin-bottom:3px;gap:6px;flex:0 0 auto} }
+  @media (max-width:420px){ .apptabs{gap:2px;padding:5px 6px 0} .apptabs .at-tab{padding:7px 7px;font-size:10.5px} .apptabs .at-ico{width:14px;height:14px;vertical-align:-3px;margin-right:3px} .view-counter{padding:2px 6px;gap:3px;font-size:9.5px} }
   @media print{ .apptabs, .arch-host, .pol-host{display:none !important} }
 </style>
 </head>
