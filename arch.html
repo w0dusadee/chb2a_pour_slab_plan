@@ -872,7 +872,8 @@ const leg=ex=>'<span><i style="background:'+SC.g+'"></i>Completed</span><span><i
 const sec=(ti,sv,ex,ds)=>{const r=rem(),h=E.some(e=>e.s!=='r'&&(RF||e.s!=='b'));E.length=0;if(!h)return'';return'<div class="rps rpbr"><h3>'+ti+'</h3><div class="rpp"><div class="rpv">'+sv+'</div><div class="rpm">'+(ds||'')+'<div class="rpl">'+leg(ex)+'</div>'+r+'</div></div></div>'};
 /* 1 wall */
 let l0='',l1='',tr='';
-const wsegs=(()=>{const SCL=10.366,P={},cand=[];R.forEach(q=>{P[q[0]]=polyOf(q)});
+const wsegs=(()=>{const SCL=10.366,P={},cand=[],excl={};R.forEach(q=>{P[q[0]]=polyOf(q)});
+Object.keys(QWI).forEach(id=>{const s=(QWI[id][3]||'').split('·').find(x=>x.indexOf('already counted')>=0);if(s)excl[id]=new Set(s.match(/1-\d+[A-Z]?/g)||[])});
 WLN.forEach((w,wi)=>{const v=w[0]==='v',c=w[1],a=Math.min(w[2],w[3]),z=Math.max(w[2],w[3]),cl=[];
 R.forEach(q=>{const T=QWT[q[0]];if(!(T&&T[w[4]]))return;const pl=P[q[0]];let got=false;
 for(let k=0;k<pl.length;k++){const p=pl[k],r=pl[(k+1)%pl.length],ev=Math.abs(p[0]-r[0])<1e-6,eh=Math.abs(p[1]-r[1])<1e-6;
@@ -882,7 +883,7 @@ if(c>m0+1&&c<m1-1){const o0=Math.max(a,n0),o1=Math.min(z,n1_);if(o1-o0>.5)cl.pus
 const bp=[...new Set(cl.flatMap(x=>[x[0],x[1]]))].sort((p,q)=>p-q);
 for(let i=0;i+1<bp.length;i++){const p=bp[i],r=bp[i+1];if(r-p<.3)continue;const m=(p+r)/2,own=[...new Set(cl.filter(x=>x[0]<=m&&x[1]>=m).map(x=>x[2]))];if(own.length)cand.push({wi:wi,p:p,r:r,own:own,t:w[4]})}});
 const got={},out=[];cand.sort((x,y)=>x.own.length-y.own.length);
-cand.forEach(g=>{const def=id=>QWT[id][g.t][0]-(got[id+'|'+g.t]||0);let best=g.own[0];g.own.forEach(id=>{if(def(id)>def(best))best=id});got[best+'|'+g.t]=(got[best+'|'+g.t]||0)+(g.r-g.p)/SCL;out.push([g.wi,g.p,g.r,best,g.t])});return out})();
+cand.forEach(g=>{const def=id=>QWT[id][g.t][0]-(got[id+'|'+g.t]||0);let pool=g.own;if(pool.length>1){const f=pool.filter(id=>!pool.some(o=>o!==id&&excl[id]&&excl[id].has(o)));if(f.length)pool=f}let best=pool[0];pool.forEach(id=>{if(def(id)>def(best))best=id});got[best+'|'+g.t]=(got[best+'|'+g.t]||0)+(g.r-g.p)/SCL;out.push([g.wi,g.p,g.r,best,g.t])});return out})();
 WLN.forEach(w=>{const v=w[0]==='v',c=v?[w[1],w[2],w[1],w[3]]:[w[2],w[1],w[3],w[1]];l0+='<line x1="'+c[0]+'" y1="'+c[1]+'" x2="'+c[2]+'" y2="'+c[3]+'" stroke="#6b7a8d" stroke-width="1" opacity=".6"/>'});
 wsegs.forEach(g=>{const w=WLN[g[0]],t=M[g[3]+'|wall_'+g[4]],s=t&&stat([t],dly,b);if(!s)return;const v=w[0]==='v',c=v?[w[1],g[1],w[1],g[2]]:[g[1],w[1],g[2],w[1]];l1+='<line x1="'+c[0]+'" y1="'+c[1]+'" x2="'+c[2]+'" y2="'+c[3]+'" stroke="'+SC[s]+'" stroke-width="2.6" stroke-linecap="round"/>'});
 X.I.forEach(t=>{if(t.c==='wall')mk([t],t.k.slice(5),tx(t));else if(t.c==='wf')mk([t],{wpt:'PP',wev:'EVLF',wre:'ERE'}[t.k]+' finish',tx(t));else if(t.c==='wtile')mk([t],'Wall tiling '+((RD[t.id]&&RD[t.id].wf)||[]).join('/'),tx(t))});
