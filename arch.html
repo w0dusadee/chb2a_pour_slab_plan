@@ -1121,17 +1121,79 @@ function lineOverlapTrim(p1,p2,exclRef){
   return out;
 }
 
+function isRoomTaskDone(rm,w){
+  const q=R.find(x=>x[0]===rm);if(!q)return false;
+  const ts=wtasks(q,w);if(!ts.length)return false;
+  return ts.every(([tk])=>{const T=qtot(rm,tk);return T>0&&qsum(rm,tk)>=T-0.01});
+}
+
+function isWallTaskDone(rm,wt,w){
+  if(w==='wfin')return isRoomTaskDone(rm,'wfin');
+  const k='wall_'+wt,T=qtot(rm,k);
+  return T>0&&qsum(rm,k)>=T-0.01;
+}
+
+function splitAndTrimLineSeg(p1,p2,exclRef){
+  const trimmed=lineOverlapTrim(p1,p2,exclRef);
+  const out=[];
+  trimmed.forEach(([sa,sb])=>{
+    const dx=sb[0]-sa[0],dy=sb[1]-sa[1],L=Math.hypot(dx,dy);
+    if(L<0.5)return;
+    const ux=dx/L,uy=dy/L;
+    const ts=[0,1];
+    R.forEach(q=>{
+      const pl=polyOf_(q);
+      for(let i=0;i<pl.length;i++){
+        const c=pl[i],d=pl[(i+1)%pl.length];
+        // Segment-segment intersection (sa->sb) vs (c->d)
+        const ex=d[0]-c[0],ey=d[1]-c[1],den=dx*ey-dy*ex;
+        if(Math.abs(den)>1e-6){
+          const t=((c[0]-sa[0])*ey-(c[1]-sa[1])*ex)/den;
+          const u=((c[0]-sa[0])*dy-(c[1]-sa[1])*dx)/den;
+          if(t>0.002&&t<0.998&&u>=-0.02&&u<=1.02)ts.push(t);
+        }
+        // Also project polygon vertices near the line
+        const proj=((c[0]-sa[0])*ux+(c[1]-sa[1])*uy)/L;
+        const perp=Math.abs((c[0]-sa[0])*uy-(c[1]-sa[1])*ux);
+        if(perp<4.5&&proj>0.002&&proj<0.998)ts.push(proj);
+      }
+    });
+    ts.sort((a,b)=>a-b);
+    const uniq=[ts[0]];
+    for(let i=1;i<ts.length;i++){if(ts[i]-uniq[uniq.length-1]>0.002)uniq.push(ts[i])}
+    for(let i=1;i<uniq.length;i++){
+      const pa=[sa[0]+dx*uniq[i-1],sa[1]+dy*uniq[i-1]],pb=[sa[0]+dx*uniq[i],sa[1]+dy*uniq[i]];
+      const len=Math.hypot(pb[0]-pa[0],pb[1]-pa[1])/SCL;
+      if(len<0.04)continue;
+      const mw=matchWall(pa,pb),rm=findWallOwner(mw,pa,pb),wt=mw?mw.t:(Object.keys(QWT[rm]||{})[0]||'TBC');
+      if(isWallTaskDone(rm,wt,WSEL))continue;
+      const last=out[out.length-1];
+      if(last&&last.id===rm&&last.wt===wt&&Math.hypot(last.pts[1][0]-pa[0],last.pts[1][1]-pa[1])<0.8){
+        last.pts[1]=pb;last.len+=len;
+      }else{
+        out.push({id:rm,wt:wt,pts:[pa,pb],len:len});
+      }
+    }
+  });
+  return out;
+}
+
 function polyOverlapRatio(pts,exclRef,taskK){
   if(!pts||pts.length<3||polyArea(pts)<0.05)return 0;
   const polys=[];
   R.forEach(q=>{
     const id=q[0],drs=rd(id).dr||[];
+    let hasDr=false;
     drs.forEach((d,idx)=>{
       if(exclRef&&exclRef.id===id&&exclRef.idx===idx)return;
       if(d.tp!=='poly'||wk(d.k)!==WSEL||!d.pts||d.pts.length<3)return;
       if(WSEL==='ceil'&&taskK&&d.k!==taskK)return;
-      polys.push(d.pts);
+      polys.push(d.pts);hasDr=true;
     });
+    if(!hasDr&&!exclRef){
+      if(WSEL==='ceil'&&taskK){const T=qtot(id,taskK);if(T>0&&qsum(id,taskK)>=T-0.01)polys.push(polyOf_(q))}
+      else if(isRoomTaskDone(id,WSEL))polys.push(polyOf_(q));
+    }
   });
   if(!polys.length)return 0;
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
@@ -1360,13 +1422,22 @@ function drwRenderLive(){
     pg.setAttribute('fill','rgba(245,224,122,0.32)');pg.setAttribute('stroke','#ff1744');pg.setAttribute('stroke-width','1.8');pg.setAttribute('stroke-dasharray','4 2');
     sv.appendChild(pg);
     pts.forEach((p,i)=>{const c=document.createElementNS(NS,'circle');c.setAttribute('cx',p[0]);c.setAttribute('cy',p[1]);c.setAttribute('r',i===0?'3.2':'2.2');c.setAttribute('fill',i===0?'#2f9a5a':'#ff1744');c.setAttribute('stroke','#fff');c.setAttribute('stroke-width','0.7');sv.appendChild(c)});
-  }else if((DRW.tool==='line'||DRW.tool==='poly')&&(pts.length||(DRW.pending&&DRW.pending.pts.length))){
-    const pList=DRW.pending?DRW.pending.pts:(cur?pts.concat([[cur.x,cur.y]]):pts);
-    const pl=document.createElementNS(NS,'polyline');
-    pl.setAttribute('points',pList.map(p=>p[0].toFixed(2)+','+p[1].toFixed(2)).join(' '));
-    pl.setAttribute('fill','none');pl.setAttribute('stroke','#ff1744');pl.setAttribute('stroke-width','2.8');pl.setAttribute('stroke-linecap','round');pl.setAttribute('stroke-linejoin','round');pl.setAttribute('stroke-dasharray','5 2');
-    sv.appendChild(pl);
-    pts.forEach(p=>{const c=document.createElementNS(NS,'circle');c.setAttribute('cx',p[0]);c.setAttribute('cy',p[1]);c.setAttribute('r','2.2');c.setAttribute('fill','#ff1744');c.setAttribute('stroke','#fff');c.setAttribute('stroke-width','0.7');sv.appendChild(c)});
+  }else if((DRW.tool==='line'||DRW.tool==='poly')&&(pts.length||(DRW.pending&&DRW.pending.segs&&DRW.pending.segs.length))){
+    if(DRW.pending&&DRW.pending.segs){
+      DRW.pending.segs.forEach(sg=>{
+        const pl=document.createElementNS(NS,'polyline');
+        pl.setAttribute('points',sg.map(p=>p[0].toFixed(2)+','+p[1].toFixed(2)).join(' '));
+        pl.setAttribute('fill','none');pl.setAttribute('stroke','#ff1744');pl.setAttribute('stroke-width','2.8');pl.setAttribute('stroke-linecap','round');pl.setAttribute('stroke-linejoin','round');pl.setAttribute('stroke-dasharray','5 2');
+        sv.appendChild(pl);
+      });
+    }else{
+      const pList=cur?pts.concat([[cur.x,cur.y]]):pts;
+      const pl=document.createElementNS(NS,'polyline');
+      pl.setAttribute('points',pList.map(p=>p[0].toFixed(2)+','+p[1].toFixed(2)).join(' '));
+      pl.setAttribute('fill','none');pl.setAttribute('stroke','#ff1744');pl.setAttribute('stroke-width','2.8');pl.setAttribute('stroke-linecap','round');pl.setAttribute('stroke-linejoin','round');pl.setAttribute('stroke-dasharray','5 2');
+      sv.appendChild(pl);
+      pts.forEach(p=>{const c=document.createElementNS(NS,'circle');c.setAttribute('cx',p[0]);c.setAttribute('cy',p[1]);c.setAttribute('r','2.2');c.setAttribute('fill','#ff1744');c.setAttribute('stroke','#fff');c.setAttribute('stroke-width','0.7');sv.appendChild(c)});
+    }
   }
   // Snap reticle
   if(cur&&!DRW.pending&&!DRW.erase){
@@ -1419,22 +1490,19 @@ function finishShape(){
   let finalPts=pts;
   if(DRW.tool==='line'||DRW.tool==='poly'){
     if(pts.length<2)return;
-    const grp={},trimmedPts=[];
+    const grp={},allSegs=[];
     let hadSeg=false;
     for(let i=1;i<pts.length;i++){
       const p1=pts[i-1],p2=pts[i],rawLen=Math.hypot(p2[0]-p1[0],p2[1]-p1[1])/SCL;
       if(rawLen<0.05)continue;
       hadSeg=true;
-      const segs=lineOverlapTrim(p1,p2,null);
-      segs.forEach(([sa,sb])=>{
-        const len=Math.hypot(sb[0]-sa[0],sb[1]-sa[1])/SCL;
-        if(len<0.05)return;
-        if(!trimmedPts.length)trimmedPts.push(sa,sb);
-        else if(Math.hypot(trimmedPts[trimmedPts.length-1][0]-sa[0],trimmedPts[trimmedPts.length-1][1]-sa[1])<0.8)trimmedPts.push(sb);
-        const mw=matchWall(sa,sb),rm=findWallOwner(mw,sa,sb),wt=mw?mw.t:(Object.keys(QWT[rm]||{})[0]||'TBC');
-        const key=rm+'|'+wt;
-        if(!grp[key])grp[key]={id:rm,wt:wt,len:0};
-        grp[key].len+=len;
+      const pieces=splitAndTrimLineSeg(p1,p2,null);
+      pieces.forEach(pc=>{
+        allSegs.push(pc.pts);
+        const key=pc.id+'|'+pc.wt;
+        if(!grp[key])grp[key]={id:pc.id,wt:pc.wt,len:0,segs:[]};
+        grp[key].len+=pc.len;
+        grp[key].segs.push({pts:pc.pts,len:pc.len});
       });
     }
     const items=Object.values(grp).map(g=>{
@@ -1445,14 +1513,13 @@ function finishShape(){
         const wt=wtasks(R.find(x=>x[0]===g.id),'wfin');
         k=wt.length?wt[0][0]:'wpt';
       }
-      return{id:g.id,wt:g.wt,k:k,q:q,un:un};
+      return{id:g.id,wt:g.wt,k:k,q:q,un:un,segs:g.segs};
     });
     if(!items.length){
-      if(hadSeg)alert('Cannot draw over existing wall progress.');
+      if(hadSeg)alert('เส้นที่วาดทับซ้อนกับโปรเกรสที่มีอยู่แล้วทั้งหมด (ถูกตัดออกอัตโนมัติ)');
       DRW.pts=[];DRW.cur=null;document.getElementById('drwTip').style.display='none';drwRenderLive();drwRenderBar();return;
     }
-    if(trimmedPts.length>=2&&DRW.tool==='line')finalPts=trimmedPts.slice(0,2);
-    DRW.pending={tp:'line',pts:finalPts,items:items};
+    DRW.pending={tp:'line',pts:pts,segs:allSegs,items:items};
   }else{
     if(DRW.tool==='rect'){
       if(pts.length<2)return;
@@ -1662,7 +1729,15 @@ window.drwCommit=()=>{
     if(k.indexOf('wall_')===0)r.u=1;
     lg(r,k).push([dt,it.q]);
     if(!r.d[k])r.d[k]=dt;
-    (r.dr=r.dr||[]).push({k:k,dt:dt,q:it.q,tp:P.tp,pts:P.pts.map(p=>[r2(p[0]),r2(p[1])])});
+    if(P.tp==='line'&&it.segs&&it.segs.length){
+      const totLen=it.segs.reduce((s,sg)=>s+sg.len,0)||1;
+      it.segs.forEach(sg=>{
+        const sq=r2(it.q*(sg.len/totLen));
+        if(sq>0)(r.dr=r.dr||[]).push({k:k,dt:dt,q:sq,tp:'line',pts:sg.pts.map(p=>[r2(p[0]),r2(p[1])])});
+      });
+    }else{
+      (r.dr=r.dr||[]).push({k:k,dt:dt,q:it.q,tp:P.tp,pts:P.pts.map(p=>[r2(p[0]),r2(p[1])])});
+    }
   });
   DRW.pending=null;save();render();drwRenderLive();drwRenderBar();
 };
